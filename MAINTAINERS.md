@@ -8,9 +8,9 @@ The DIRACGrid code is split into areas. Each area has a team of maintainers per 
 |---|---|---|
 | `core` | Everything no other area claims: authentication, configuration, databases, tasks, clients, the extension mechanism | `dirac-core-maintainers`, `diracx-core-maintainers` |
 | `compute-backend` | Jobs, pilots and the interface to computing resources: the DIRAC workload management, the DiracX jobs and compute backend, the Pilot, interCEde | `dirac-compute-backend-maintainers`, `diracx-compute-backend-maintainers`, `pilot-maintainers` |
-| `data-mgmt` | Data and request management, signurlarity | `dirac-data-mgmt-maintainers`, `diracx-data-mgmt-maintainers` |
-| `resource-mgmt` | Resource status | `dirac-resource-mgmt-maintainers`, `diracx-resource-mgmt-maintainers` |
-| `transformation-mgmt` | Productions and transformations | `dirac-transformation-mgmt-maintainers`, `diracx-transformation-mgmt-maintainers` |
+| `data` | Data and request management, signurlarity | `dirac-data-maintainers`, `diracx-data-maintainers` |
+| `resources` | Resource status | `dirac-resources-maintainers`, `diracx-resources-maintainers` |
+| `transformations` | Productions and transformations | `dirac-transformations-maintainers`, `diracx-transformations-maintainers` |
 | `obs-analytics` | Accounting, monitoring, telemetry and analytics | `dirac-obs-analytics-maintainers`, `diracx-obs-analytics-maintainers` |
 | `ui` | Web applications, command line and documentation tooling. The content of the documentation belongs to the area it describes. | `dirac-ui-maintainers`, `diracx-ui-maintainers` |
 | `deployment` | The DiracX charts and container images | `diracx-deployment-maintainers` |
@@ -19,7 +19,7 @@ The areas are the values of the `Area` field of the [development planning board]
 
 Workflows, releases and the configuration of the organization are not an area: they belong to the release managers (`dirac-release-manager`).
 
-An area that spans several stacks also has a team named after the area, for example `@DIRACGrid/data-mgmt`. It has no members of its own: mentioning it notifies the maintainers of that area in every stack. It owns the libraries the stacks share (interCEde, signurlarity).
+An area that spans several stacks also has a team named after the area, for example `@DIRACGrid/data`. It has no members of its own: mentioning it notifies the maintainers of that area in every stack. It owns the libraries the stacks share (interCEde, signurlarity).
 
 ## What maintainers do
 

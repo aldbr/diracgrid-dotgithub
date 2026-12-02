@@ -35,11 +35,11 @@ description = "Area: everything no other area claims (auth, configuration, datab
 description = "Area: jobs, pilots and the interface to computing resources"
 repos = ["intercede"]
 
-[teams.data-mgmt]
+[teams.data]
 description = "Area: data and request management"
 repos = ["signurlarity"]
 
-[teams.resource-mgmt]
+[teams.resources]
 description = "Area: resource status"
 
 [teams.obs-analytics]
@@ -48,7 +48,7 @@ description = "Area: accounting, monitoring, telemetry and analytics"
 [teams.ui]
 description = "Area: web applications, command line and documentation tooling"
 
-[teams.transformation-mgmt]
+[teams.transformations]
 description = "Area: productions and transformations"
 
 # --- Reviewers of a whole stack -----------------------------------------------
@@ -94,31 +94,31 @@ parent = "compute-backend"
 members = ["aldbr", "fstagni"]
 repos = ["Pilot"]
 
-# --- data-mgmt ----------------------------------------------------------------
+# --- data ----------------------------------------------------------------
 
-[teams.dirac-data-mgmt-maintainers]
+[teams.dirac-data-maintainers]
 description = "Maintainers of the DIRAC data and request management"
-parent = "data-mgmt"
+parent = "data"
 members = ["chaen", "chrisburr"]
 repos = ["DIRAC"]
 
-[teams.diracx-data-mgmt-maintainers]
+[teams.diracx-data-maintainers]
 description = "Maintainers of the DiracX data management"
-parent = "data-mgmt"
+parent = "data"
 members = ["chaen", "chrisburr", "natthan-pigoux"]
 repos = ["diracx"]
 
-# --- resource-mgmt ------------------------------------------------------------
+# --- resources ------------------------------------------------------------
 
-[teams.dirac-resource-mgmt-maintainers]
+[teams.dirac-resources-maintainers]
 description = "Maintainers of the DIRAC resource status system"
-parent = "resource-mgmt"
+parent = "resources"
 members = ["fstagni", "HeloiseJoffe"]
 repos = ["DIRAC"]
 
-[teams.diracx-resource-mgmt-maintainers]
+[teams.diracx-resources-maintainers]
 description = "Maintainers of the DiracX resource status"
-parent = "resource-mgmt"
+parent = "resources"
 members = ["fstagni", "HeloiseJoffe", "Loxeris"]
 repos = ["diracx"]
 
@@ -165,23 +165,23 @@ parent = "ui"
 members = ["aldbr", "kjvbrt", "ryuwd"]
 repos = ["diracx", "diracx-web"]
 
-# --- transformation-mgmt ------------------------------------------------------
+# --- transformations ------------------------------------------------------
 
-[teams.dirac-transformation-mgmt-maintainers]
+[teams.dirac-transformations-maintainers]
 description = "Maintainers of the DIRAC production and transformation systems"
-parent = "transformation-mgmt"
+parent = "transformations"
 members = ["arrabito", "atsareg", "chaen", "chrisburr", "fstagni"]
 repos = ["DIRAC"]
 
-[teams.diracx-transformation-mgmt-maintainers]
+[teams.diracx-transformations-maintainers]
 description = "Maintainers of the DiracX transformations"
-parent = "transformation-mgmt"
+parent = "transformations"
 members = ["chaen", "chrisburr"]
 repos = ["diracx"]
 
-[teams.diracx-transformation-mgmt-reviewers]
+[teams.diracx-transformations-reviewers]
 description = "Reviewers of the DiracX transformations (approval not required)"
-parent = "transformation-mgmt"
+parent = "transformations"
 members = ["amaltaro", "bndikt", "francescobrivio", "mmascher"]
 repos = ["diracx"]
 permission = "triage"

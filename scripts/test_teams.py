@@ -6,9 +6,9 @@ import unittest
 from teams import TEAMS_FILE, compare, order, validate, wanted_teams
 
 TEAMS = {
-    "data-mgmt": {"repos": ["signurlarity"]},
-    "diracx-data-mgmt-maintainers": {
-        "parent": "data-mgmt",
+    "data": {"repos": ["signurlarity"]},
+    "diracx-data-maintainers": {
+        "parent": "data",
         "members": ["chaen", "chrisburr", "natthan-pigoux"],
         "repos": ["diracx"],
         "review_assignment": True,
@@ -31,9 +31,9 @@ def live_team(**changes):
 def in_sync():
     """What GitHub holds when it matches TEAMS."""
     return {
-        "data-mgmt": live_team(repos={"signurlarity": "push"}),
-        "diracx-data-mgmt-maintainers": live_team(
-            parent="data-mgmt",
+        "data": live_team(repos={"signurlarity": "push"}),
+        "diracx-data-maintainers": live_team(
+            parent="data",
             # GitHub keeps the case of a login; teams.toml may not.
             members=["Chaen", "chrisburr", "natthan-pigoux"],
             repos={"diracx": "push"},
@@ -72,24 +72,24 @@ class TeamsTest(unittest.TestCase):
 
     def test_in_sync(self):
         self.assertEqual(
-            diff(in_sync()), {"data-mgmt": [], "diracx-data-mgmt-maintainers": []}
+            diff(in_sync()), {"data": [], "diracx-data-maintainers": []}
         )
 
     def test_missing_team(self):
-        live = in_sync() | {"diracx-data-mgmt-maintainers": None}
-        self.assertEqual(diff(live)["diracx-data-mgmt-maintainers"], ["missing"])
+        live = in_sync() | {"diracx-data-maintainers": None}
+        self.assertEqual(diff(live)["diracx-data-maintainers"], ["missing"])
 
     def test_differences(self):
         live = in_sync()
-        live["diracx-data-mgmt-maintainers"] = live_team(
+        live["diracx-data-maintainers"] = live_team(
             visible=False,
             members=["chaen", "someone"],
             repos={"diracx": "triage", "DIRAC": "push"},
         )
         self.assertEqual(
-            diff(live)["diracx-data-mgmt-maintainers"],
+            diff(live)["diracx-data-maintainers"],
             [
-                "parent: live None != teams.toml 'data-mgmt'",
+                "parent: live None != teams.toml 'data'",
                 "review_assignment: live False != teams.toml True",
                 "secret team: CODEOWNERS ignores it",
                 "member chrisburr: missing",
@@ -102,12 +102,12 @@ class TeamsTest(unittest.TestCase):
 
     def test_access_inherited_from_the_parent(self):
         # The child is given signurlarity by its parent, on GitHub and in the file.
-        teams = {**TEAMS, "diracx-data-mgmt-maintainers": {"parent": "data-mgmt"}}
-        teams["diracx-data-mgmt-maintainers"]["repos"] = ["signurlarity"]
+        teams = {**TEAMS, "diracx-data-maintainers": {"parent": "data"}}
+        teams["diracx-data-maintainers"]["repos"] = ["signurlarity"]
         live = in_sync()
-        live["diracx-data-mgmt-maintainers"] = live_team(parent="data-mgmt")
+        live["diracx-data-maintainers"] = live_team(parent="data")
         self.assertEqual(
-            compare(live, wanted_teams(teams), teams)["diracx-data-mgmt-maintainers"],
+            compare(live, wanted_teams(teams), teams)["diracx-data-maintainers"],
             [],
         )
 
@@ -120,8 +120,8 @@ class TeamsTest(unittest.TestCase):
 
     def test_parents_first(self):
         self.assertEqual(
-            order(TEAMS, ["diracx-data-mgmt-maintainers", "data-mgmt"]),
-            ["data-mgmt", "diracx-data-mgmt-maintainers"],
+            order(TEAMS, ["diracx-data-maintainers", "data"]),
+            ["data", "diracx-data-maintainers"],
         )
 
 
