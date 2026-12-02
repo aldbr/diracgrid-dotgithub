@@ -1,0 +1,187 @@
+# The maintainer teams of the DIRACGrid organization.
+#
+# MAINTAINERS.md explains what these teams are for and how to join one.
+# scripts/teams.py compares this file with GitHub, or applies it.
+#
+#   description        shown on the team page
+#   parent             the area team this team belongs to. A team gets the repository
+#                      access of its parent, and mentioning the parent notifies it.
+#   members            GitHub logins. A team with children usually has none of its own.
+#   repos              repositories the team has access to
+#   permission         the access to these repositories (default: "push", which is
+#                      write access: CODEOWNERS ignores a team without it).
+#                      A reviewers team only needs "triage".
+#   review_assignment  true: a review requested from the team goes to one member,
+#                      the one with the fewest recent requests (default: false).
+#                      Only useful for a team of three or more.
+#
+# Team names are <stack>-<area>-maintainers. Maintainers approve pull requests in
+# their area. A <stack>-<area>-reviewers team is for people who should be asked
+# for a review but whose approval is not required: never name it in CODEOWNERS.
+# diracx-reviewers is the same for the whole DiracX stack: anyone who wants to
+# review DiracX pull requests can join it.
+#
+# Teams that are not in this file (dirac-developer, dirac-release-manager,
+# dirac-security-contact) are left alone.
+
+org = "DIRACGrid"
+
+# --- Areas: one parent team per area that spans several stacks ----------------
+
+[teams.core]
+description = "Area: everything no other area claims (auth, configuration, databases, tasks, clients, extensions)"
+
+[teams.compute-backend]
+description = "Area: jobs, pilots and the interface to computing resources"
+repos = ["intercede"]
+
+[teams.data-mgmt]
+description = "Area: data and request management"
+repos = ["signurlarity"]
+
+[teams.resource-mgmt]
+description = "Area: resource status"
+
+[teams.obs-analytics]
+description = "Area: accounting, monitoring, telemetry and analytics"
+
+[teams.ui]
+description = "Area: web applications, command line and documentation tooling"
+
+[teams.transformation-mgmt]
+description = "Area: productions and transformations"
+
+# --- Reviewers of a whole stack -----------------------------------------------
+
+[teams.diracx-reviewers]
+description = "People who volunteer to review DiracX pull requests (approval not required)"
+# Starts empty: add yourself in a pull request.
+members = []
+repos = ["diracx", "diracx-web", "diracx-charts"]
+permission = "triage"
+
+# --- core ---------------------------------------------------------------------
+
+[teams.dirac-core-maintainers]
+description = "Maintainers of the DIRAC core"
+parent = "core"
+members = ["aldbr", "atsareg", "chaen", "chrisburr", "fstagni"]
+repos = ["DIRAC"]
+
+[teams.diracx-core-maintainers]
+description = "Maintainers of the DiracX core"
+parent = "core"
+members = ["aldbr", "chaen", "chrisburr", "ryuwd"]
+repos = ["diracx"]
+
+# --- compute-backend ----------------------------------------------------------
+
+[teams.dirac-compute-backend-maintainers]
+description = "Maintainers of the DIRAC workload management"
+parent = "compute-backend"
+members = ["aldbr", "andresailer", "fstagni", "sfayer"]
+repos = ["DIRAC"]
+
+[teams.diracx-compute-backend-maintainers]
+description = "Maintainers of the DiracX jobs and compute backend"
+parent = "compute-backend"
+members = ["aldbr", "fstagni"]
+repos = ["diracx"]
+
+[teams.pilot-maintainers]
+description = "Maintainers of the Pilot"
+parent = "compute-backend"
+members = ["aldbr", "fstagni"]
+repos = ["Pilot"]
+
+# --- data-mgmt ----------------------------------------------------------------
+
+[teams.dirac-data-mgmt-maintainers]
+description = "Maintainers of the DIRAC data and request management"
+parent = "data-mgmt"
+members = ["chaen", "chrisburr"]
+repos = ["DIRAC"]
+
+[teams.diracx-data-mgmt-maintainers]
+description = "Maintainers of the DiracX data management"
+parent = "data-mgmt"
+members = ["chaen", "chrisburr", "natthan-pigoux"]
+repos = ["diracx"]
+
+# --- resource-mgmt ------------------------------------------------------------
+
+[teams.dirac-resource-mgmt-maintainers]
+description = "Maintainers of the DIRAC resource status system"
+parent = "resource-mgmt"
+members = ["fstagni", "HeloiseJoffe"]
+repos = ["DIRAC"]
+
+[teams.diracx-resource-mgmt-maintainers]
+description = "Maintainers of the DiracX resource status"
+parent = "resource-mgmt"
+members = ["fstagni", "HeloiseJoffe", "Loxeris"]
+repos = ["diracx"]
+
+# --- deployment (DiracX only, so no area team) --------------------------------
+
+[teams.diracx-deployment-maintainers]
+description = "Maintainers of the DiracX deployment: charts and container images"
+members = ["bertrandrigaud", "chaen", "natthan-pigoux", "vkuznet"]
+repos = ["diracx-charts", "container-images"]
+# The first team to try review assignment.
+review_assignment = true
+
+[teams.diracx-deployment-reviewers]
+description = "Reviewers of the DiracX deployment (approval not required)"
+members = ["Bianco95", "volodymyrss"]
+repos = ["diracx-charts", "container-images"]
+permission = "triage"
+
+# --- obs-analytics ------------------------------------------------------------
+
+[teams.dirac-obs-analytics-maintainers]
+description = "Maintainers of the DIRAC accounting and monitoring"
+parent = "obs-analytics"
+members = ["atsareg", "chaen", "fstagni"]
+repos = ["DIRAC"]
+
+[teams.diracx-obs-analytics-maintainers]
+description = "Maintainers of the DiracX telemetry and analytics"
+parent = "obs-analytics"
+members = ["aldbr", "chaen", "fstagni"]
+repos = ["diracx"]
+
+# --- ui -----------------------------------------------------------------------
+
+[teams.dirac-ui-maintainers]
+description = "Maintainers of the DIRAC web application, commands and documentation tooling"
+parent = "ui"
+members = ["aldbr", "andresailer", "chaen", "chrisburr", "fstagni"]
+repos = ["DIRAC", "WebAppDIRAC"]
+
+[teams.diracx-ui-maintainers]
+description = "Maintainers of the DiracX web application, command line and documentation tooling"
+parent = "ui"
+members = ["aldbr", "kjvbrt", "ryuwd"]
+repos = ["diracx", "diracx-web"]
+
+# --- transformation-mgmt ------------------------------------------------------
+
+[teams.dirac-transformation-mgmt-maintainers]
+description = "Maintainers of the DIRAC production and transformation systems"
+parent = "transformation-mgmt"
+members = ["arrabito", "atsareg", "chaen", "chrisburr", "fstagni"]
+repos = ["DIRAC"]
+
+[teams.diracx-transformation-mgmt-maintainers]
+description = "Maintainers of the DiracX transformations"
+parent = "transformation-mgmt"
+members = ["chaen", "chrisburr"]
+repos = ["diracx"]
+
+[teams.diracx-transformation-mgmt-reviewers]
+description = "Reviewers of the DiracX transformations (approval not required)"
+parent = "transformation-mgmt"
+members = ["amaltaro", "bndikt", "francescobrivio", "mmascher"]
+repos = ["diracx"]
+permission = "triage"

@@ -8,6 +8,7 @@ Organization-level GitHub configuration for [DIRACGrid](https://github.com/DIRAC
 |---|---|
 | `renovate-config.json` | The shared [Renovate](https://docs.renovatebot.com/) preset extended by the DIRACGrid repositories: digest-pinned GitHub Actions, grouped updates, a 7-day release-age cooldown, lock file maintenance, and no CI interpreter bumps |
 | `rulesets/`, `scripts/rulesets.py` | The branch and tag rulesets every repository should have, and the script that compares them with GitHub or applies them |
+| `teams.toml`, `scripts/teams.py` | The maintainer teams of each area, and the script that compares them with GitHub or applies them. [MAINTAINERS.md](MAINTAINERS.md) explains the teams |
 | `profile/` | The organization profile shown on https://github.com/DIRACGrid |
 | `.github/workflows/` | Workflows of this repository: pre-commit, Renovate config validation, and PR review reminders for the diracx repositories |
 | `CONTRIBUTING.md`, `SECURITY.md` | Default community health files inherited by repositories without their own |
@@ -50,8 +51,25 @@ scripts/rulesets.py apply --repo diracx --yes    # create or update the rulesets
 
 To change the rules, edit the template or `repos.toml` in a pull request, then run `apply` once it is merged. Organization-level rulesets would replace this script, but they need a paid GitHub plan.
 
+## Maintainer teams
+
+`teams.toml` lists the maintainer and reviewer teams: their members, their parent team and the repositories they have access to. [MAINTAINERS.md](MAINTAINERS.md) explains what the teams are for and how to join one.
+
+```bash
+scripts/teams.py                                       # show what differs on GitHub, for every team
+scripts/teams.py diff --team diracx-core-maintainers
+scripts/teams.py apply --yes                           # create or update the teams
+```
+
+`diff` only reads and exits with 1 when something differs. `apply` must be run by an owner of the organization, with the `admin:org` scope (`gh auth refresh -s admin:org`). It creates the missing teams as visible teams, adds the missing members and gives access to the listed repositories (write access for maintainers). It does not remove anything unless `--prune` is given: then it also removes the members and the repository access that are not in the file. It never deletes a team, and never touches a team that is not in the file.
+
+To change a team, edit `teams.toml` in a pull request, then run `apply` once it is merged.
+
+A team is only requested for review where a `CODEOWNERS` file names it. The `branches` ruleset requires the approval of a code owner, so the day a repository's `CODEOWNERS` names a team, the approval of one of its members becomes required there.
+
 ## More information
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — how to contribute to DIRACGrid projects
+- [MAINTAINERS.md](MAINTAINERS.md) — the maintainer teams and how to join one
 - [Security policy](SECURITY.md)
 - Ongoing organization-wide hardening work is tracked in [issue #5](https://github.com/DIRACGrid/.github/issues/5)

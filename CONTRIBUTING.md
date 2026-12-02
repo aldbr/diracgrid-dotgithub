@@ -19,5 +19,6 @@ If you're looking for something to work on, check out issues labelled ["good fir
 
 - [Contributing guide](https://diracx.diracgrid.org/en/latest/dev/how-to/contribute/) -- full development workflow
 - [Coding conventions](https://diracx.diracgrid.org/en/latest/dev/reference/coding-conventions/) -- style and standards
+- [Maintainers](https://github.com/DIRACGrid/.github/blob/main/MAINTAINERS.md) -- who reviews what, and how to become a maintainer
 - [Issue triage process](https://diracx.diracgrid.org/en/latest/dev/reference/issue-triage/) -- how issues are tracked and prioritised
 - [DiracX documentation](https://diracx.diracgrid.org/en/latest/) -- full documentation site
