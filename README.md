@@ -8,9 +8,9 @@ Organization-level GitHub configuration for [DIRACGrid](https://github.com/DIRAC
 |---|---|
 | `renovate-config.json` | The shared [Renovate](https://docs.renovatebot.com/) preset extended by the DIRACGrid repositories: digest-pinned GitHub Actions, grouped updates, a 7-day release-age cooldown, lock file maintenance, and no CI interpreter bumps |
 | `rulesets/`, `scripts/rulesets.py` | The branch and tag rulesets every repository should have, and the script that compares them with GitHub or applies them |
-| `teams.toml`, `scripts/teams.py` | The maintainer teams of each area, and the script that compares them with GitHub or applies them. [MAINTAINERS.md](MAINTAINERS.md) explains the teams |
+| `teams.toml`, `scripts/teams.py` | The areas and the maintainer teams of each area, and the script that compares them with GitHub or applies them. [MAINTAINERS.md](MAINTAINERS.md) explains the teams |
 | `profile/` | The organization profile shown on https://github.com/DIRACGrid |
-| `.github/workflows/` | Workflows of this repository: pre-commit, Renovate config validation, and PR review reminders for the diracx repositories |
+| `.github/workflows/` | Workflows of this repository: pre-commit, Renovate config validation, PR review reminders for the diracx repositories, and the weekly [drift check](#drift-check) |
 | `CONTRIBUTING.md`, `SECURITY.md` | Default community health files inherited by repositories without their own |
 
 ## Adopting the Renovate preset
@@ -53,19 +53,34 @@ To change the rules, edit the template or `repos.toml` in a pull request, then r
 
 ## Maintainer teams
 
-`teams.toml` lists the maintainer and reviewer teams: their members, their parent team and the repositories they have access to. [MAINTAINERS.md](MAINTAINERS.md) explains what the teams are for and how to join one.
+`teams.toml` lists the areas, and the maintainer and reviewer teams: their area, their members and the repositories they have access to. [MAINTAINERS.md](MAINTAINERS.md) explains what the teams are for and how to join one. Its area table is written from `teams.toml` by a pre-commit hook (`scripts/teams.py docs`).
 
 ```bash
-scripts/teams.py                                       # show what differs on GitHub, for every team
+scripts/teams.py                                       # show what differs on GitHub
 scripts/teams.py diff --team diracx-core-maintainers
+scripts/teams.py codeowners                            # only check the CODEOWNERS files
 scripts/teams.py apply --yes                           # create or update the teams
 ```
 
-`diff` only reads and exits with 1 when something differs. `apply` must be run by an owner of the organization, with the `admin:org` scope (`gh auth refresh -s admin:org`). It creates the missing teams as visible teams, adds the missing members and gives access to the listed repositories (write access for maintainers). It does not remove anything unless `--prune` is given: then it also removes the members and the repository access that are not in the file. It never deletes a team, and never touches a team that is not in the file.
+`diff` only reads and exits with 1 when something differs. It compares three things with `teams.toml`:
+
+- the teams: members, parent, repository access;
+- the options of the `Area` field of the planning board, which must be the areas;
+- the `CODEOWNERS` file of each repository: it must only name teams of `teams.toml`, with write access, and no reviewers team.
+
+It needs a member of the organization, with the `read:org` and `read:project` scopes (`gh auth refresh -s read:org,read:project`). The options of the board are changed by hand, in the settings of the project.
+
+`apply` must be run by an owner of the organization, with the `admin:org` scope (`gh auth refresh -s admin:org`). It creates the missing teams as visible teams, adds the missing members and gives access to the listed repositories (write access for maintainers). It does not remove anything unless `--prune` is given: then it also removes the members and the repository access that are not in the file. It never deletes a team, and never touches a team that is not in the file.
 
 To change a team, edit `teams.toml` in a pull request, then run `apply` once it is merged.
 
 A team is only requested for review where a `CODEOWNERS` file names it. The `branches` ruleset requires the approval of a code owner, so the day a repository's `CODEOWNERS` names a team, the approval of one of its members becomes required there.
+
+## Drift check
+
+Nothing applies these files automatically, so GitHub can drift from them: an `apply` that was forgotten after a merge, or a change made by hand on GitHub. The `Configuration drift` workflow compares the two every Monday. When they differ it opens an issue named `Configuration drift`, or updates it, and it closes the issue once they agree again.
+
+The workflow has no secret: it uses its own token, which only sees what is public. It checks the rulesets, without their bypass lists, and the `CODEOWNERS` files. It does not see the members of the teams or the planning board: for those, a member of the organization runs `scripts/teams.py diff` from time to time, and after each change to `teams.toml`.
 
 ## More information
 

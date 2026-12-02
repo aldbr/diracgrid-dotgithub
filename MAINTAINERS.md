@@ -4,6 +4,8 @@ The DIRACGrid code is split into areas. Each area has a team of maintainers per 
 
 ## Areas
 
+<!-- areas: written by scripts/teams.py docs, edit teams.toml instead -->
+
 | Area | What it covers | Teams |
 |---|---|---|
 | `core` | Everything no other area claims: authentication, configuration, databases, tasks, clients, the extension mechanism | `dirac-core-maintainers`, `diracx-core-maintainers` |
@@ -15,7 +17,9 @@ The DIRACGrid code is split into areas. Each area has a team of maintainers per 
 | `ui` | Web applications, command line and documentation tooling. The content of the documentation belongs to the area it describes. | `dirac-ui-maintainers`, `diracx-ui-maintainers` |
 | `deployment` | The DiracX charts and container images | `diracx-deployment-maintainers` |
 
-The areas are the values of the `Area` field of the [development planning board](https://github.com/orgs/DIRACGrid/projects/30).
+<!-- areas: end -->
+
+The areas are the values of the `Area` field of the [development planning board](https://github.com/orgs/DIRACGrid/projects/30). `scripts/teams.py diff` reports any difference between the two.
 
 Workflows, releases and the configuration of the organization are not an area: they belong to the release managers (`dirac-release-manager`).
 

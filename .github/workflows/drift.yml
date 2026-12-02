@@ -1,0 +1,76 @@
+name: Configuration drift
+
+# Compares what GitHub holds with the files of this repository, once a week.
+# When they differ, it opens the "Configuration drift" issue, or updates it;
+# it closes the issue once they agree again.
+#
+# It runs with the workflow token, so it only sees what is public: the rulesets
+# without their bypass lists, and the CODEOWNERS files. The members of the teams
+# and the planning board are not checked here: an organization member runs
+# `scripts/teams.py diff` for that.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions: {}
+
+jobs:
+  drift:
+    name: drift
+    if: github.repository == 'DIRACGrid/.github'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Configuration drift
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.x
+      - name: Compare with GitHub
+        id: compare
+        run: |
+          drift=false
+          section() {
+            printf '\n### `%s`\n\n```\n' "$*"
+            # The scripts exit with 1 when something differs, or cannot be read.
+            output=$("$@" 2>&1) || drift=true
+            grep -v ': ok$' <<< "$output" || true
+            printf '```\n'
+          }
+          {
+            echo "GitHub and the files of this repository differ."
+            echo "Either apply the files (see the README), or change them in a pull request."
+            section scripts/rulesets.py diff
+            section scripts/teams.py codeowners
+            printf '\nFrom the [weekly check](%s). ' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "It does not see the members of the teams or the planning board: run \`scripts/teams.py diff\` for those."
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "drift=$drift" >> "$GITHUB_OUTPUT"
+      - name: Open, update or close the issue
+        env:
+          DRIFT: ${{ steps.compare.outputs.drift }}
+        run: |
+          issue=$(gh issue list --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ "$DRIFT" = true ]; then
+            if [ -n "$issue" ]; then
+              gh issue edit "$issue" --body-file report.md
+            else
+              gh issue create --title "$TITLE" --body-file report.md
+            fi
+          elif [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "GitHub and the files agree again."
+          fi

@@ -121,6 +121,11 @@ class RulesetsTest(unittest.TestCase):
         self.assertTrue(any(d.startswith("bypass_actors") for d in diffs))
         self.assertTrue(any("missing" in d for d in diffs))
 
+    def test_unreadable_bypass_list_is_not_compared(self):
+        wanted = render({}, "main")["fork-only"]
+        live = norm({**wanted, "bypass_actors": []}) | {"bypass_actors": None}
+        self.assertEqual(compare(live, norm(wanted)), [])
+
 
 if __name__ == "__main__":
     unittest.main()

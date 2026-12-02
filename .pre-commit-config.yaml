@@ -19,3 +19,18 @@ repos:
       - id: zizmor
         # Overrides the hook's own args, so keep its --no-progress (zizmor#582).
         args: ["--no-progress", "--no-online-audits"]
+
+  - repo: local
+    hooks:
+      - id: maintainers-areas
+        name: Update the area table of MAINTAINERS.md from teams.toml
+        entry: python scripts/teams.py docs
+        language: python
+        pass_filenames: false
+        files: ^(teams\.toml|MAINTAINERS\.md|scripts/teams\.py)$
+      - id: scripts-tests
+        name: Test the scripts
+        entry: python -m unittest discover --start-directory scripts
+        language: python
+        pass_filenames: false
+        files: ^(scripts/|rulesets/|teams\.toml$|MAINTAINERS\.md$)

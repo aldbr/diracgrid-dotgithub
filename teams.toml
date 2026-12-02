@@ -3,10 +3,23 @@
 # MAINTAINERS.md explains what these teams are for and how to join one.
 # scripts/teams.py compares this file with GitHub, or applies it.
 #
+# An area ([areas.<name>]) has:
+#
+#   description        what the area covers: shown in MAINTAINERS.md
+#   repos              libraries that every stack of the area shares
+#   team               false: no team named after the area (default: true).
+#                      That team has no members of its own. The teams of the area are
+#                      its children: mentioning it notifies them all, and they get
+#                      its access to `repos`.
+#
+# The area names must be the options of the `Area` field of the planning board
+# ([board]): scripts/teams.py diff reports any difference.
+#
+# A team ([teams.<name>]) has:
+#
 #   description        shown on the team page
-#   parent             the area team this team belongs to. A team gets the repository
-#                      access of its parent, and mentioning the parent notifies it.
-#   members            GitHub logins. A team with children usually has none of its own.
+#   area               the area the team belongs to
+#   members            GitHub logins
 #   repos              repositories the team has access to
 #   permission         the access to these repositories (default: "push", which is
 #                      write access: CODEOWNERS ignores a team without it).
@@ -21,35 +34,47 @@
 # diracx-reviewers is the same for the whole DiracX stack: anyone who wants to
 # review DiracX pull requests can join it.
 #
-# Teams that are not in this file (dirac-developer, dirac-release-manager,
-# dirac-security-contact) are left alone.
+# Teams that are not in this file are left alone.
 
 org = "DIRACGrid"
 
-# --- Areas: one parent team per area that spans several stacks ----------------
+# Teams managed by hand, which a CODEOWNERS file may also name.
+other_teams = ["dirac-developer", "dirac-release-manager", "dirac-security-contact"]
 
-[teams.core]
-description = "Area: everything no other area claims (auth, configuration, databases, tasks, clients, extensions)"
+# The planning board whose `Area` field must offer the areas below.
+[board]
+project = 30
+field = "Area"
 
-[teams.compute-backend]
-description = "Area: jobs, pilots and the interface to computing resources"
+# --- Areas --------------------------------------------------------------------
+
+[areas.core]
+description = "Everything no other area claims: authentication, configuration, databases, tasks, clients, the extension mechanism"
+
+[areas.compute-backend]
+description = "Jobs, pilots and the interface to computing resources: the DIRAC workload management, the DiracX jobs and compute backend, the Pilot, interCEde"
 repos = ["intercede"]
 
-[teams.data]
-description = "Area: data and request management"
+[areas.data]
+description = "Data and request management, signurlarity"
 repos = ["signurlarity"]
 
-[teams.resources]
-description = "Area: resource status"
+[areas.resources]
+description = "Resource status"
 
-[teams.obs-analytics]
-description = "Area: accounting, monitoring, telemetry and analytics"
+[areas.transformations]
+description = "Productions and transformations"
 
-[teams.ui]
-description = "Area: web applications, command line and documentation tooling"
+[areas.obs-analytics]
+description = "Accounting, monitoring, telemetry and analytics"
 
-[teams.transformations]
-description = "Area: productions and transformations"
+[areas.ui]
+description = "Web applications, command line and documentation tooling. The content of the documentation belongs to the area it describes."
+
+[areas.deployment]
+description = "The DiracX charts and container images"
+# DiracX only: no team named after the area.
+team = false
 
 # --- Reviewers of a whole stack -----------------------------------------------
 
@@ -64,13 +89,13 @@ permission = "triage"
 
 [teams.dirac-core-maintainers]
 description = "Maintainers of the DIRAC core"
-parent = "core"
+area = "core"
 members = ["aldbr", "atsareg", "chaen", "chrisburr", "fstagni"]
 repos = ["DIRAC"]
 
 [teams.diracx-core-maintainers]
 description = "Maintainers of the DiracX core"
-parent = "core"
+area = "core"
 members = ["aldbr", "chaen", "chrisburr", "ryuwd"]
 repos = ["diracx"]
 
@@ -78,19 +103,19 @@ repos = ["diracx"]
 
 [teams.dirac-compute-backend-maintainers]
 description = "Maintainers of the DIRAC workload management"
-parent = "compute-backend"
+area = "compute-backend"
 members = ["aldbr", "andresailer", "fstagni", "sfayer"]
 repos = ["DIRAC"]
 
 [teams.diracx-compute-backend-maintainers]
 description = "Maintainers of the DiracX jobs and compute backend"
-parent = "compute-backend"
+area = "compute-backend"
 members = ["aldbr", "fstagni"]
 repos = ["diracx"]
 
 [teams.pilot-maintainers]
 description = "Maintainers of the Pilot"
-parent = "compute-backend"
+area = "compute-backend"
 members = ["aldbr", "fstagni"]
 repos = ["Pilot"]
 
@@ -98,13 +123,13 @@ repos = ["Pilot"]
 
 [teams.dirac-data-maintainers]
 description = "Maintainers of the DIRAC data and request management"
-parent = "data"
+area = "data"
 members = ["chaen", "chrisburr"]
 repos = ["DIRAC"]
 
 [teams.diracx-data-maintainers]
 description = "Maintainers of the DiracX data management"
-parent = "data"
+area = "data"
 members = ["chaen", "chrisburr", "natthan-pigoux"]
 repos = ["diracx"]
 
@@ -112,20 +137,21 @@ repos = ["diracx"]
 
 [teams.dirac-resources-maintainers]
 description = "Maintainers of the DIRAC resource status system"
-parent = "resources"
+area = "resources"
 members = ["fstagni", "HeloiseJoffe"]
 repos = ["DIRAC"]
 
 [teams.diracx-resources-maintainers]
 description = "Maintainers of the DiracX resource status"
-parent = "resources"
+area = "resources"
 members = ["fstagni", "HeloiseJoffe", "Loxeris"]
 repos = ["diracx"]
 
-# --- deployment (DiracX only, so no area team) --------------------------------
+# --- deployment ---------------------------------------------------------------
 
 [teams.diracx-deployment-maintainers]
 description = "Maintainers of the DiracX deployment: charts and container images"
+area = "deployment"
 members = ["bertrandrigaud", "chaen", "natthan-pigoux", "vkuznet"]
 repos = ["diracx-charts", "container-images"]
 # The first team to try review assignment.
@@ -133,6 +159,7 @@ review_assignment = true
 
 [teams.diracx-deployment-reviewers]
 description = "Reviewers of the DiracX deployment (approval not required)"
+area = "deployment"
 members = ["Bianco95", "volodymyrss"]
 repos = ["diracx-charts", "container-images"]
 permission = "triage"
@@ -141,13 +168,13 @@ permission = "triage"
 
 [teams.dirac-obs-analytics-maintainers]
 description = "Maintainers of the DIRAC accounting and monitoring"
-parent = "obs-analytics"
+area = "obs-analytics"
 members = ["atsareg", "chaen", "fstagni"]
 repos = ["DIRAC"]
 
 [teams.diracx-obs-analytics-maintainers]
 description = "Maintainers of the DiracX telemetry and analytics"
-parent = "obs-analytics"
+area = "obs-analytics"
 members = ["aldbr", "chaen", "fstagni"]
 repos = ["diracx"]
 
@@ -155,13 +182,13 @@ repos = ["diracx"]
 
 [teams.dirac-ui-maintainers]
 description = "Maintainers of the DIRAC web application, commands and documentation tooling"
-parent = "ui"
+area = "ui"
 members = ["aldbr", "andresailer", "chaen", "chrisburr", "fstagni"]
 repos = ["DIRAC", "WebAppDIRAC"]
 
 [teams.diracx-ui-maintainers]
 description = "Maintainers of the DiracX web application, command line and documentation tooling"
-parent = "ui"
+area = "ui"
 members = ["aldbr", "kjvbrt", "ryuwd"]
 repos = ["diracx", "diracx-web"]
 
@@ -169,19 +196,19 @@ repos = ["diracx", "diracx-web"]
 
 [teams.dirac-transformations-maintainers]
 description = "Maintainers of the DIRAC production and transformation systems"
-parent = "transformations"
+area = "transformations"
 members = ["arrabito", "atsareg", "chaen", "chrisburr", "fstagni"]
 repos = ["DIRAC"]
 
 [teams.diracx-transformations-maintainers]
 description = "Maintainers of the DiracX transformations"
-parent = "transformations"
+area = "transformations"
 members = ["chaen", "chrisburr"]
 repos = ["diracx"]
 
 [teams.diracx-transformations-reviewers]
 description = "Reviewers of the DiracX transformations (approval not required)"
-parent = "transformations"
+area = "transformations"
 members = ["amaltaro", "bndikt", "francescobrivio", "mmascher"]
 repos = ["diracx"]
 permission = "triage"

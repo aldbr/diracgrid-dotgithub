@@ -5,7 +5,9 @@
     scripts/rulesets.py diff --repo diracx
     scripts/rulesets.py apply --repo diracx --yes [--prune]
 
-Needs the ``gh`` CLI, logged in as an admin of the repositories.
+Needs the ``gh`` CLI. ``apply`` needs an admin of the repository. ``diff`` works
+for anyone, but only people with write access see the bypass lists: without it
+they are not compared.
 """
 
 from __future__ import annotations
@@ -18,6 +20,8 @@ import tomllib
 from pathlib import Path
 
 RULESETS_DIR = Path(__file__).resolve().parent.parent / "rulesets"
+# Repositories whose bypass lists the token could not read.
+HIDDEN_BYPASS: set[str] = set()
 
 
 def gh(*args: str, body: dict | None = None):
@@ -128,7 +132,8 @@ def compare(live: dict, wanted: dict) -> list[str]:
     diffs = [
         f"{key}: live {live[key]} != template {wanted[key]}"
         for key in ("enforcement", "target", "include", "exclude", "bypass_actors")
-        if live[key] != wanted[key]
+        # None: the bypass list could not be read, so it is not compared.
+        if live[key] != wanted[key] and live[key] is not None
     ]
     for rule in sorted(set(live["rules"]) | set(wanted["rules"])):
         if rule not in wanted["rules"]:
@@ -158,12 +163,13 @@ def diff_repo(org: str, repo: str, params: dict, actors: dict) -> list[str]:
         if name not in live:
             lines.append(f"{name}: missing")
             continue
+        got = normalize(live[name], default_branch)
+        # GitHub only gives the bypass list to people with write access.
+        if "bypass_actors" not in live[name]:
+            got["bypass_actors"] = None
+            HIDDEN_BYPASS.add(repo)
         lines += [
-            f"{name}: {d}"
-            for d in compare(
-                normalize(live[name], default_branch),
-                normalize(ruleset, default_branch),
-            )
+            f"{name}: {d}" for d in compare(got, normalize(ruleset, default_branch))
         ]
     lines += [
         f"{name}: not in template ({live[name]['enforcement']})"
@@ -228,6 +234,11 @@ def main() -> int:
         print(f"{repo}: ok" if not lines else f"{repo}:")
         for line in lines:
             print(f"  {line}")
+    if HIDDEN_BYPASS:
+        print(
+            f"Bypass lists not compared in {len(HIDDEN_BYPASS)} repositories: "
+            "only people with write access can read them."
+        )
     return 1 if drift else 0
 
 

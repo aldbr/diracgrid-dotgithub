@@ -3,16 +3,50 @@
 import tomllib
 import unittest
 
-from teams import TEAMS_FILE, compare, order, validate, wanted_teams
+from teams import (
+    MAINTAINERS_FILE,
+    TABLE_END,
+    TABLE_START,
+    TEAMS_FILE,
+    areas_table,
+    compare,
+    compare_board,
+    compare_codeowners,
+    expand,
+    order,
+    validate,
+    validate_areas,
+    wanted_teams,
+)
 
-TEAMS = {
-    "data": {"repos": ["signurlarity"]},
-    "diracx-data-maintainers": {
-        "parent": "data",
-        "members": ["chaen", "chrisburr", "natthan-pigoux"],
-        "repos": ["diracx"],
-        "review_assignment": True,
+CONFIG = {
+    "areas": {
+        "data": {"description": "Data management", "repos": ["signurlarity"]},
+        "deployment": {"description": "Charts", "team": False},
     },
+    "teams": {
+        "diracx-data-maintainers": {
+            "area": "data",
+            "members": ["chaen", "chrisburr", "natthan-pigoux"],
+            "repos": ["diracx"],
+            "review_assignment": True,
+        },
+        "diracx-data-reviewers": {
+            "area": "data",
+            "repos": ["diracx"],
+            "permission": "triage",
+        },
+        "diracx-deployment-maintainers": {
+            "area": "deployment",
+            "members": ["chaen", "vkuznet"],
+            "repos": ["diracx-charts"],
+        },
+    },
+}
+TEAMS = {
+    name: team
+    for name, team in expand(CONFIG).items()
+    if name in ("data", "diracx-data-maintainers")
 }
 
 
@@ -31,7 +65,9 @@ def live_team(**changes):
 def in_sync():
     """What GitHub holds when it matches TEAMS."""
     return {
-        "data": live_team(repos={"signurlarity": "push"}),
+        "data": live_team(
+            description="Area: data management", repos={"signurlarity": "push"}
+        ),
         "diracx-data-maintainers": live_team(
             parent="data",
             # GitHub keeps the case of a login; teams.toml may not.
@@ -48,8 +84,95 @@ def diff(live):
 
 class TeamsTest(unittest.TestCase):
     def test_teams_file_is_valid(self):
-        teams = tomllib.loads(TEAMS_FILE.read_text())["teams"]
-        self.assertEqual(validate(teams), [])
+        config = tomllib.loads(TEAMS_FILE.read_text())
+        self.assertEqual(validate_areas(config), [])
+        self.assertEqual(validate(expand(config)), [])
+
+    def test_maintainers_table_is_up_to_date(self):
+        config = tomllib.loads(TEAMS_FILE.read_text())
+        table = MAINTAINERS_FILE.read_text().split(TABLE_START)[1].split(TABLE_END)[0]
+        self.assertEqual(table.strip(), areas_table(config))
+
+    def test_an_area_team_is_the_parent_of_its_teams(self):
+        teams = expand(CONFIG)
+        self.assertEqual(
+            teams["data"],
+            {"description": "Area: data management", "repos": ["signurlarity"]},
+        )
+        self.assertEqual(teams["diracx-data-maintainers"]["parent"], "data")
+        # `team = false`: no team for the area, so no parent either.
+        self.assertNotIn("deployment", teams)
+        self.assertNotIn("parent", teams["diracx-deployment-maintainers"])
+
+    def test_validate_areas(self):
+        errors = validate_areas(
+            {
+                "areas": {"data": {"description": "x"}, "ui": {}},
+                "teams": {
+                    "data": {},
+                    "x-data-reviewers": {"area": "data"},
+                    "x-ui-maintainers": {"area": "ui"},
+                    "x-web-maintainers": {"area": "web"},
+                },
+            }
+        )
+        self.assertEqual(
+            errors,
+            [
+                "area data: a team has the same name",
+                "area data: no maintainers team",
+                "area ui: no description",
+                "x-web-maintainers: area web is not in teams.toml",
+            ],
+        )
+
+    def test_areas_table(self):
+        self.assertEqual(
+            areas_table(CONFIG).splitlines()[2:],
+            [
+                "| `data` | Data management | `diracx-data-maintainers` |",
+                "| `deployment` | Charts | `diracx-deployment-maintainers` |",
+            ],
+        )
+
+    def test_compare_board(self):
+        self.assertEqual(compare_board(["data", "ui"], ["data", "ui"]), [])
+        self.assertEqual(
+            compare_board(["data-mgmt", "ui"], ["data", "ui"]),
+            [
+                "area data: not an option of the board",
+                "option data-mgmt: not an area of teams.toml",
+            ],
+        )
+
+    def test_compare_codeowners(self):
+        text = """
+        # @DIRACGrid/commented-out is ignored
+        *       @DIRACGrid/dirac-release-manager @someone
+        /data/  @DIRACGrid/diracx-data-maintainers @DIRACGrid/diracx-data-reviewers
+        /old/   @DIRACGrid/gone @DIRACGrid/diracx-deployment-maintainers
+        """
+        teams = expand(CONFIG)
+        others = ["dirac-release-manager"]
+        self.assertEqual(
+            compare_codeowners(text, "DIRACGrid", "diracx", teams, others),
+            [
+                "diracx-data-reviewers: a reviewers team, its approval would become required",
+                "diracx-deployment-maintainers: no write access to diracx, so GitHub ignores it",
+                "gone: not in teams.toml",
+            ],
+        )
+        # The team of the area gives its children access to signurlarity.
+        self.assertEqual(
+            compare_codeowners(
+                "* @DIRACGrid/diracx-data-maintainers",
+                "DIRACGrid",
+                "signurlarity",
+                teams,
+                others,
+            ),
+            [],
+        )
 
     def test_validate(self):
         errors = validate(

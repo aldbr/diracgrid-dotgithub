@@ -1,24 +1,35 @@
 #!/usr/bin/env python3
 """Compare or apply the DIRACGrid maintainer teams defined in ``teams.toml``.
 
-    scripts/teams.py                         # diff every team (read-only)
+    scripts/teams.py                         # diff: teams, board and CODEOWNERS (read-only)
     scripts/teams.py diff --team diracx-core-maintainers
+    scripts/teams.py codeowners              # only the CODEOWNERS files: needs no special right
+    scripts/teams.py docs                    # rewrite the area table of MAINTAINERS.md
     scripts/teams.py apply --yes [--team NAME] [--prune]
 
-Needs the ``gh`` CLI. ``apply`` must be run by an organization owner, with a token
-that has the ``admin:org`` scope (``gh auth refresh -s admin:org``).
+Needs the ``gh`` CLI. ``diff`` must be run by a member of the organization, with
+the ``read:org`` and ``read:project`` scopes. ``apply`` must be run by an
+organization owner, with the ``admin:org`` scope (``gh auth refresh -s admin:org``).
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import re
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
 TEAMS_FILE = Path(__file__).resolve().parent.parent / "teams.toml"
+MAINTAINERS_FILE = TEAMS_FILE.parent / "MAINTAINERS.md"
+# The area table of MAINTAINERS.md is rewritten between these two lines.
+TABLE_START = "<!-- areas: written by scripts/teams.py docs, edit teams.toml instead -->"
+TABLE_END = "<!-- areas: end -->"
+# Where GitHub looks for a CODEOWNERS file, in this order.
+CODEOWNERS_PATHS = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"]
 
 # Repository permissions, weakest first.
 PERMISSIONS = ["pull", "triage", "push", "maintain", "admin"]
@@ -36,8 +47,11 @@ TEAM_FIELDS = """
 """
 
 
-def gh(*args: str, body: dict | None = None):
-    """Call ``gh api`` and return the decoded JSON response."""
+def gh(*args: str, body: dict | None = None, missing_ok: bool = False):
+    """Call ``gh api`` and return the decoded JSON response.
+
+    A failed call ends the script. With ``missing_ok``, a 404 answer returns None.
+    """
     cmd = ["gh", "api", *args]
     if body is not None:
         cmd += ["--input", "-"]
@@ -49,8 +63,154 @@ def gh(*args: str, body: dict | None = None):
         check=False,
     )
     if out.returncode:
+        if missing_ok and "HTTP 404" in out.stderr:
+            return None
         sys.exit(f"gh api {' '.join(args)} failed:\n{out.stderr or out.stdout}")
     return json.loads(out.stdout) if out.stdout.strip() else None
+
+
+def validate_areas(config: dict) -> list[str]:
+    """List what is wrong in the ``[areas]`` table and in the area of each team."""
+    areas, teams = config.get("areas", {}), config["teams"]
+    errors = []
+    for name, area in areas.items():
+        if not area.get("description"):
+            errors.append(f"area {name}: no description")
+        if name in teams:
+            errors.append(f"area {name}: a team has the same name")
+        if not any(
+            team.get("area") == name and slug.endswith("-maintainers")
+            for slug, team in teams.items()
+        ):
+            errors.append(f"area {name}: no maintainers team")
+    errors += [
+        f"{slug}: area {team['area']} is not in teams.toml"
+        for slug, team in teams.items()
+        if "area" in team and team["area"] not in areas
+    ]
+    return errors
+
+
+def expand(config: dict) -> dict:
+    """Return every team to manage: the ``[teams]`` table and one team per area.
+
+    The team of an area is the parent of the teams of that area.
+    """
+    teams = {}
+    for name, area in config.get("areas", {}).items():
+        if area.get("team", True):
+            text = area["description"]
+            teams[name] = {
+                "description": f"Area: {text[0].lower()}{text[1:]}",
+                "repos": area.get("repos", []),
+            }
+    for name, team in config["teams"].items():
+        teams[name] = dict(team)
+        if team.get("area") in teams:
+            teams[name]["parent"] = team["area"]
+    return teams
+
+
+def areas_table(config: dict) -> str:
+    """The area table of MAINTAINERS.md."""
+    lines = ["| Area | What it covers | Teams |", "|---|---|---|"]
+    for name, area in config.get("areas", {}).items():
+        maintainers = ", ".join(
+            f"`{slug}`"
+            for slug, team in config["teams"].items()
+            if team.get("area") == name and slug.endswith("-maintainers")
+        )
+        lines.append(f"| `{name}` | {area['description']} | {maintainers} |")
+    return "\n".join(lines)
+
+
+def write_docs(config: dict) -> bool:
+    """Rewrite the area table of MAINTAINERS.md. Return True when it changed."""
+    text = MAINTAINERS_FILE.read_text()
+    if text.count(TABLE_START) != 1 or text.count(TABLE_END) != 1:
+        sys.exit(f"{MAINTAINERS_FILE.name}: the two 'areas:' marker lines are missing")
+    before, rest = text.split(TABLE_START)
+    after = rest.split(TABLE_END)[1]
+    new = f"{before}{TABLE_START}\n\n{areas_table(config)}\n\n{TABLE_END}{after}"
+    if new != text:
+        MAINTAINERS_FILE.write_text(new)
+    return new != text
+
+
+def compare_board(options: list[str], areas: list[str]) -> list[str]:
+    """List the differences between the options of the board field and the areas."""
+    return [f"area {a}: not an option of the board" for a in areas if a not in options] + [
+        f"option {o}: not an area of teams.toml" for o in options if o not in areas
+    ]
+
+
+def board_options(org: str, board: dict) -> list[str] | None:
+    """Read the options of the area field of the board (None: could not read it)."""
+    query = """query($org: String!, $number: Int!, $field: String!) {
+      organization(login: $org) { projectV2(number: $number) { field(name: $field) {
+        ... on ProjectV2SingleSelectField { options { name } }
+      } } }
+    }"""
+    try:
+        data = gh(
+            "graphql",
+            "-f",
+            f"query={query}",
+            "-f",
+            f"org={org}",
+            "-F",
+            f"number={board['project']}",
+            "-f",
+            f"field={board['field']}",
+        )
+        field = data["data"]["organization"]["projectV2"]["field"]
+        return [option["name"] for option in field["options"]]
+    except (SystemExit, KeyError, TypeError):
+        # The token lacks the read:project scope, or the board or field is gone.
+        return None
+
+
+def compare_codeowners(
+    text: str, org: str, repo: str, teams: dict, other_teams: list[str]
+) -> list[str]:
+    """List the teams a CODEOWNERS file should not name."""
+    wanted = wanted_teams(teams)
+    lines = []
+    named = re.findall(rf"@{re.escape(org)}/([\w.-]+)", re.sub(r"#.*", "", text), re.I)
+    for slug in sorted(set(named), key=str.lower):
+        if slug in other_teams:
+            continue
+        if slug not in teams:
+            lines.append(f"{slug}: not in teams.toml")
+        elif slug.endswith("-reviewers"):
+            lines.append(f"{slug}: a reviewers team, its approval would become required")
+        else:
+            access = {**inherited(wanted, teams, slug), **wanted[slug]["repos"]}
+            if rank(access.get(repo, PERMISSIONS[0])) < rank(PERMISSION):
+                lines.append(f"{slug}: no write access to {repo}, so GitHub ignores it")
+    return lines
+
+
+def codeowners_diff(org: str, teams: dict, other_teams: list[str]) -> dict[str, list[str]]:
+    """Check the CODEOWNERS file of every repository the teams have access to."""
+    diffs = {}
+    repos = {repo for team in teams.values() for repo in team.get("repos", [])}
+    for repo in sorted(repos, key=str.lower):
+        for path in CODEOWNERS_PATHS:
+            if found := gh(f"repos/{org}/{repo}/contents/{path}", missing_ok=True):
+                text = base64.b64decode(found["content"]).decode()
+                diffs[repo] = compare_codeowners(text, org, repo, teams, other_teams)
+                break
+    return diffs
+
+
+def report(title: str, diffs: dict[str, list[str]]) -> bool:
+    """Print the differences per name. Return True when there is any."""
+    for name, lines in diffs.items():
+        print(f"{title}{name}: ok" if not lines else f"{title}{name}:")
+        for line in lines:
+            print(f"  {line}")
+    return any(diffs.values())
 
 
 def ancestors(teams: dict, name: str) -> list[str]:
@@ -294,8 +454,13 @@ def apply_team(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", nargs="?", choices=["diff", "apply"], default="diff")
-    parser.add_argument("--team", help="one team (default: all)")
+    parser.add_argument(
+        "command",
+        nargs="?",
+        choices=["diff", "codeowners", "docs", "apply"],
+        default="diff",
+    )
+    parser.add_argument("--team", help="one team (default: all, with the board and CODEOWNERS)")
     parser.add_argument("--yes", action="store_true", help="confirm apply")
     parser.add_argument(
         "--prune",
@@ -305,9 +470,19 @@ def main() -> int:
     args = parser.parse_args()
 
     config = tomllib.loads(TEAMS_FILE.read_text())
-    org, teams = config["org"], config["teams"]
+    if errors := validate_areas(config):
+        sys.exit("teams.toml is not valid:\n  " + "\n  ".join(errors))
+    org, teams = config["org"], expand(config)
+    other_teams = config.get("other_teams", [])
     if errors := validate(teams):
         sys.exit("teams.toml is not valid:\n  " + "\n  ".join(errors))
+    if args.command == "docs":
+        if changed := write_docs(config):
+            print(f"{MAINTAINERS_FILE.name}: area table updated")
+        return 1 if changed else 0
+    if args.command == "codeowners":
+        diffs = codeowners_diff(org, teams, other_teams)
+        return 1 if report("CODEOWNERS of ", diffs) else 0
     if args.team and args.team not in teams:
         parser.error(f"{args.team} is not in teams.toml")
     names = order(teams, [args.team] if args.team else list(teams))
@@ -321,11 +496,20 @@ def main() -> int:
         return 0
 
     diffs = compare(live, wanted, teams)
-    for name in names:
-        print(f"{name}: ok" if not diffs[name] else f"{name}:")
-        for line in diffs[name]:
-            print(f"  {line}")
-    return 1 if any(diffs[name] for name in names) else 0
+    drift = report("", {name: diffs[name] for name in names})
+    if args.team:
+        return 1 if drift else 0
+
+    if board := config.get("board"):
+        options = board_options(org, board)
+        lines = (
+            ["could not read it: gh auth refresh -s read:project"]
+            if options is None
+            else compare_board(options, list(config.get("areas", {})))
+        )
+        drift |= report("", {f"board #{board['project']}": lines})
+    drift |= report("CODEOWNERS of ", codeowners_diff(org, teams, other_teams))
+    return 1 if drift else 0
 
 
 if __name__ == "__main__":
